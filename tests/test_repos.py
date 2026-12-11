@@ -39,6 +39,10 @@ class FolderTests(unittest.TestCase):
         self.put("docs/README.md")
         self.assertIsNone(self.results().root_checks.readme)
 
+    def test_license_detection_is_case_insensitive(self):
+        self.put("license.md")
+        self.assertEqual(self.results().root_checks.license, Path("license.md"))
+
     def test_empty_file_is_listed(self):
         self.put("empty.txt", b"")
         self.assertEqual(self.results().size_checks.empty[0].relative, Path("empty.txt"))

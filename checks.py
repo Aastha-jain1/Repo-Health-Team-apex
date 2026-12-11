@@ -102,12 +102,12 @@ def root_docs(files):
             readme = casefolded[name]
             break
 
-    license_path = root_files.get("LICENSE") or root_files.get("LICENSE.md")
-    return RootChecks(readme, license_path, root_files.get(".gitignore"))
+    license_path = casefolded.get("license") or casefolded.get("license.md")
+    return RootChecks(readme, license_path, casefolded.get(".gitignore"))
 
 
 def size_notes(entries, files):
-    largest = max(item.length for item in entries)
+    largest = max((item.length for item in entries), default=0)
     oversized = [item for item in entries if item.length > ONE_MIB]
     # oversized.sort(key=lambda entry: entry.relative)
     oversized.sort(key=lambda entry: (-entry.length, path_order(entry.relative)))

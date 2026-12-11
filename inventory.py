@@ -131,6 +131,7 @@ def detect_tests(root):
         directories[:] = [
             d for d in directories
             if d.casefold() not in IGNORED_FOLDERS
+            and normal_folder(Path(folder) / d)
         ]
 
         current = Path(folder)
@@ -184,9 +185,13 @@ def detect_dependencies(root):
         directories[:] = [
             d for d in directories
             if d.casefold() not in IGNORED_FOLDERS
+            and normal_folder(Path(folder) / d)
         ]
 
         for file in files:
+            path = Path(folder) / file
+            if path.is_symlink():
+                continue
             if file in dependency_files:
                 relative_path = (
                     Path(folder).relative_to(root) / file
@@ -219,10 +224,13 @@ def detect_security_risks(root):
         directories[:] = [
             d for d in directories
             if d.casefold() not in IGNORED_FOLDERS
+            and normal_folder(Path(folder) / d)
         ]
 
         for file in files:
             path = Path(folder) / file
+            if path.is_symlink():
+                continue
             relative_path = path.relative_to(root).as_posix()
 
             # Check sensitive environment filenames.
@@ -267,10 +275,13 @@ def detect_duplicates(root):
         directories[:] = [
             d for d in directories
             if d.casefold() not in IGNORED_FOLDERS
+            and normal_folder(Path(folder) / d)
         ]
 
         for file in files:
             path = Path(folder) / file
+            if path.is_symlink():
+                continue
 
             try:
                 if path.stat().st_size == 0:
