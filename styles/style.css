@@ -1,73 +1,244 @@
-/* ==========================================================
-   Repo Health Checker - base styles
-   Colour tokens first, so every component shares one palette.
-   ========================================================== */
+
+/* ==========================================
+   REPO HEALTH CHECKER - PREMIUM DARK THEME
+   ========================================== */
+
 :root {
-    --blue: #2563EB;
-    --blue-soft: #EFF6FF;
-    --green: #16A34A;
-    --green-soft: #F0FDF4;
-    --yellow: #D97706;
-    --yellow-soft: #FFFBEB;
-    --red: #DC2626;
-    --red-soft: #FEF2F2;
-    --text: #1F2328;
-    --muted: #656D76;
-    --border: #D0D7DE;
+    --bg: #0B1120;
+    --surface: #111C2F;
+    --surface-hover: #17243A;
+    --blue: #3B82F6;
+    --blue-glow: rgba(59, 130, 246, 0.18);
+    --green: #34D399;
+    --yellow: #FBBF24;
+    --red: #F87171;
+    --text: #F1F5F9;
+    --muted: #94A3B8;
+    --border: #26364D;
     --radius: 16px;
-    --shadow: 0 1px 3px rgba(16, 24, 40, .06), 0 4px 12px rgba(16, 24, 40, .05);
 }
 
-/* Page container: a little narrower so cards breathe */
-.block-container { padding-top: 2rem; max-width: 1200px; }
-
-/* Smooth fade-in used by every card */
-@keyframes fadeUp {
-    from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
+/* Main application */
+.stApp {
+    background: var(--bg);
+    color: var(--text);
 }
 
-/* ---------- Hero / header ---------- */
+.block-container {
+    max-width: 1450px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Sidebar */
+section[data-testid="stSidebar"] {
+    background: #0F192B;
+    border-right: 1px solid var(--border);
+}
+
+/* Headings and text */
+h1, h2, h3, h4 {
+    color: var(--text) !important;
+    font-weight: 700 !important;
+}
+
+p, label, .stMarkdown {
+    color: var(--text);
+}
+
+small, .stCaption {
+    color: var(--muted) !important;
+}
+
+/* Hero header */
 .hero {
-    background: linear-gradient(135deg, var(--blue-soft) 0%, var(--green-soft) 100%);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 2rem 2.25rem;
-    margin-bottom: 1.5rem;
-    box-shadow: var(--shadow);
+    background:
+        radial-gradient(ellipse at top right, rgba(59,130,246,.22), transparent 55%),
+        linear-gradient(135deg, #172B49, #101A2B 65%);
+    border: 1px solid #294568;
+    border-radius: 22px;
+    padding: 2.5rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 12px 40px rgba(0,0,0,.22);
     animation: fadeUp .5s ease both;
 }
-.hero-logo  { font-size: 2.6rem; line-height: 1; }
-.hero-title { font-size: 2.1rem; font-weight: 800; color: var(--text); margin: .4rem 0 .2rem; }
-.hero-sub   { color: var(--muted); font-size: 1.05rem; margin: 0; }
 
-/* ---------- Generic card ---------- */
+.hero-logo {
+    font-size: 2.7rem;
+    line-height: 1;
+}
+
+.hero-title {
+    font-size: 2.4rem;
+    font-weight: 850;
+    color: #F8FAFC;
+    margin: .7rem 0 .4rem;
+    letter-spacing: -1px;
+}
+
+.hero-sub {
+    color: #AFC1D8;
+    font-size: 1.05rem;
+    max-width: 750px;
+    line-height: 1.7;
+    margin: 0;
+}
+
+/* Cards */
 .card {
-    background: #fff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 1.25rem 1.4rem;
-    box-shadow: var(--shadow);
-    animation: fadeUp .5s ease both;
-    transition: transform .15s ease, box-shadow .15s ease;
+    padding: 1.4rem;
+    box-shadow: 0 5px 20px rgba(0,0,0,.15);
+    transition: all .2s ease;
 }
-.card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(16, 24, 40, .10); }
 
-/* ---------- Empty state ---------- */
-.empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); }
-.empty-state .icon { font-size: 3rem; }
+.card:hover {
+    transform: translateY(-3px);
+    border-color: #3B82F6;
+    box-shadow: 0 8px 28px var(--blue-glow);
+}
 
-/* ---------- Primary button ---------- */
+/* Streamlit metric cards */
+div[data-testid="stMetric"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.1rem;
+    border-radius: 14px;
+}
+
+div[data-testid="stMetricLabel"] {
+    color: var(--muted) !important;
+}
+
+div[data-testid="stMetricValue"] {
+    color: #F8FAFC !important;
+    font-weight: 800;
+}
+
+/* Buttons */
+div.stButton > button {
+    border-radius: 10px;
+    font-weight: 650;
+    padding: .65rem 1.4rem;
+    transition: all .2s ease;
+    border: 1px solid var(--border);
+}
+
 div.stButton > button[kind="primary"] {
-    border-radius: 12px;
-    font-weight: 700;
-    padding: .65rem 1.6rem;
-    transition: transform .15s ease, box-shadow .15s ease;
-}
-div.stButton > button[kind="primary"]:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(37, 99, 235, .3);
+    background: linear-gradient(135deg, #2563EB, #3B82F6);
+    color: white;
+    border: none;
+    box-shadow: 0 5px 18px rgba(37,99,235,.25);
 }
 
-/* ---------- Footer ---------- */
-.footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 3rem; }
+div.stButton > button[kind="primary"]:hover {
+    background: linear-gradient(135deg, #1D4ED8, #2563EB);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(37,99,235,.35);
+}
+
+/* Inputs */
+.stTextInput input,
+.stTextArea textarea,
+.stSelectbox div[data-baseweb="select"] {
+    background: #111C2F !important;
+    color: #F1F5F9 !important;
+    border-color: var(--border) !important;
+    border-radius: 10px !important;
+}
+
+.stTextInput input:focus {
+    border-color: var(--blue) !important;
+    box-shadow: 0 0 0 1px var(--blue) !important;
+}
+
+/* File uploader */
+[data-testid="stFileUploader"] {
+    background: var(--surface);
+    border: 1px dashed #3B82F6;
+    border-radius: 14px;
+    padding: 1rem;
+}
+
+/* Tabs */
+button[data-baseweb="tab"] {
+    color: var(--muted) !important;
+    font-weight: 600;
+}
+
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #60A5FA !important;
+}
+
+div[data-baseweb="tab-highlight"] {
+    background-color: #3B82F6 !important;
+}
+
+/* Dividers */
+hr {
+    border-color: var(--border) !important;
+}
+
+/* Empty state */
+.empty-state {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+}
+
+.empty-state .icon {
+    font-size: 3.5rem;
+}
+
+/* Alerts */
+div[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+
+/* Progress */
+div[data-testid="stProgressBar"] > div > div {
+    background: #3B82F6;
+    border-radius: 20px;
+}
+
+/* Footer */
+.footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: .85rem;
+    margin-top: 3rem;
+    padding: 1.5rem;
+    border-top: 1px solid var(--border);
+}
+
+/* Animations */
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .block-container {
+        padding: 1rem;
+    }
+
+    .hero {
+        padding: 1.5rem;
+    }
+
+    .hero-title {
+        font-size: 1.8rem;
+    }
+}
