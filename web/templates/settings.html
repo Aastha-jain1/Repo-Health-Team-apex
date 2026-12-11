@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section style="margin-bottom: 22px;">
+  <h1 class="page-heading">Settings &amp; Scanner Guide</h1>
+  <p class="muted" style="margin: 6px 0 0; font-size: 15px;">
+    Transparent inspection thresholds, health score weighting, and local SQLite persistence controls.
+  </p>
+</section>
+
+<div class="analytics-grid" style="align-items: start;">
+  <article class="card card-pad">
+    <div class="card-header">
+      <h2 class="card-heading">Health score rubric</h2>
+      <span class="badge badge-primary">0–100 scale</span>
+    </div>
+    <p class="meta-text" style="margin: 0 0 14px;">
+      Every repository begins at 100 points and incurs deterministic deductions based on scanner evidence.
+    </p>
+    <div class="kv-list">
+      <div class="kv-row">
+        <span class="kv-key">Committed .env in Git HEAD</span>
+        <span class="kv-val" style="color: var(--critical);">-30 first / -15 extra</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-key">On-disk .env without Git HEAD or .gitignore</span>
+        <span class="kv-val" style="color: var(--high);">-20 / -15</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-key">Missing root README</span>
+        <span class="kv-val">-15</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-key">Missing root .gitignore</span>
+        <span class="kv-val">-12</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-key">Missing standard root LICENSE / LICENSE.md</span>
+        <span class="kv-val">-10</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-key">Files exceeding 1 MiB ({{ "{:,}".format(size_limit_bytes) }} B)</span>
+        <span class="kv-val">-8 per file (max -24)</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-key">Empty regular files (0 bytes)</span>
+        <span class="kv-val">-3 per file (max -12)</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="card card-pad">
+    <div class="card-header">
+      <h2 class="card-heading">Scanner invariants &amp; privacy</h2>
+      <span class="badge badge-success">
+        <span data-icon="lock"></span>
+        <span>Read-only</span>
+      </span>
+    </div>
+    <div class="kv-list">
+      <div class="kv-row">
+        <span class="kv-key">Environment file privacy</span>
+        <span class="kv-val">Paths only · Contents never read</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-key">Git comparison</span>
+        <span class="kv-val">git ls-tree -r --name-only HEAD</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-key">Accepted README names</span>
+        <span class="kv-val" style="font-size: 12px;">{{ readme_names | join(", ") }}</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-key">Ignored folders</span>
+        <span class="kv-val" style="font-size: 12px;">{{ ignored_folders | join(", ") }}</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-key">CLI equivalent</span>
+        <span class="kv-val"><span class="mono-path">python repocheck.py &lt;folder&gt;</span></span>
+      </div>
+    </div>
+  </article>
+</div>
+
+<section class="card card-pad">
+  <div class="card-header">
+    <div>
+      <h2 class="card-heading">Local scan archive (SQLite)</h2>
+      <p class="meta-text" style="margin: 3px 0 0;">Stored locally at <span class="mono-path">{{ db_path }}</span></p>
+    </div>
+    <span id="settings-scan-count" class="badge badge-neutral">{{ total_scans }} stored scan(s)</span>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;">
+    <p class="muted" style="margin: 0; font-size: 13.5px;">
+      Clearing history removes all archived scan records and generated reports from the local SQLite database.
+    </p>
+    <button
+      id="clear-history-btn"
+      type="button"
+      class="btn btn-danger-ghost"
+      style="border: 1px solid rgba(217, 77, 97, 0.3);"
+      {% if total_scans == 0 %}disabled{% endif %}
+    >
+      <span data-icon="trash"></span>
+      <span>Clear scan history</span>
+    </button>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const clearBtn = document.getElementById("clear-history-btn");
+    const countBadge = document.getElementById("settings-scan-count");
+    if (!clearBtn) return;
+
+    clearBtn.addEventListener("click", async () => {
+      clearBtn.disabled = true;
+      try {
+        const res = await fetch("/api/settings/clear-history", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+          clearBtn.disabled = false;
+          window.RepoHealthUI.showToast("Error", "Could not clear scan history.", "error");
+          return;
+        }
+        if (countBadge) countBadge.textContent = "0 stored scan(s)";
+        window.RepoHealthUI.showToast(
+          "History cleared",
+          `Removed ${data.cleared || 0} scan record(s) from SQLite.`,
+          "success"
+        );
+      } catch (_err) {
+        clearBtn.disabled = false;
+        window.RepoHealthUI.showToast("Connection error", "Failed to reach server.", "error");
+      }
+    });
+  })();
+</script>
+{% endblock %}

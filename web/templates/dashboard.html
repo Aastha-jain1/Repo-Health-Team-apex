@@ -1,0 +1,431 @@
+{% extends "base.html" %}
+
+{% block topbar_actions %}
+{% if latest_scan %}
+<a href="{{ url_for('scan_results_page', scan_id=latest_scan.id) }}" class="btn btn-secondary btn-sm">
+  <span data-icon="eye"></span>
+  <span>Open Latest Results</span>
+</a>
+{% endif %}
+<a href="{{ url_for('history_page') }}" class="btn btn-ghost btn-sm">
+  <span data-icon="history"></span>
+  <span>History ({{ total_scans }})</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">
+      <span data-icon="lock"></span>
+      <span>Local repository intelligence · Zero secret reads</span>
+    </div>
+    <h1 class="page-heading">Your codebase deserves a health check.</h1>
+    <p class="hero-description">
+      Discover hidden repository risks, improve project hygiene and ship with confidence.
+    </p>
+
+    <form id="dashboard-scan-form" novalidate>
+      <div class="scan-form-row">
+        <div class="input-wrap">
+          <span class="input-icon"><span data-icon="folder"></span></span>
+          <input
+            id="dashboard-path-input"
+            class="text-input mono-input"
+            type="text"
+            name="path"
+            placeholder="Enter local repository path (e.g. samples/good or C:\Projects\app)"
+            autocomplete="off"
+            value="{% if latest_scan %}{{ latest_scan.repo_path }}{% endif %}"
+          >
+        </div>
+        <button id="dashboard-scan-btn" class="btn btn-primary btn-lg" type="submit">
+          <span data-icon="scan-search"></span>
+          <span>Analyze Repository</span>
+        </button>
+      </div>
+      <div id="dashboard-scan-error" class="form-error" hidden>
+        <span data-icon="alert-triangle"></span>
+        <span id="dashboard-scan-error-text"></span>
+      </div>
+    </form>
+
+    <div class="hero-meta-row">
+      <div class="example-chips">
+        <span class="example-label">Try sample:</span>
+        {% for sample in samples %}
+        <button
+          type="button"
+          class="chip-btn js-sample-chip"
+          data-path="{{ sample.path }}"
+          title="{{ sample.description }}"
+        >
+          <span>{{ sample.path }}</span>
+        </button>
+        {% endfor %}
+      </div>
+
+      <div class="local-indicator">
+        <span data-icon="shield-check"></span>
+        <span>Local scanning · .env contents never read</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="dashboard-skeleton" class="skeleton-wrap" aria-hidden="true">
+  <div class="skeleton-box" style="height: 210px;"></div>
+  <div class="analytics-grid">
+    <div class="skeleton-box" style="height: 170px;"></div>
+    <div class="skeleton-box" style="height: 170px;"></div>
+  </div>
+  <div class="skeleton-box" style="height: 220px;"></div>
+</div>
+
+<div id="dashboard-intel">
+{% if latest_scan %}
+  {% set s = latest_scan %}
+  <section class="dashboard-top-grid">
+    <article class="card card-pad health-score-card">
+      <div class="card-header">
+        <h2 class="card-heading">Health score</h2>
+        <span class="badge {% if s.health_tone == 'success' %}badge-success{% elif s.health_tone == 'critical' %}badge-critical{% elif s.health_tone == 'warning' %}badge-warning{% else %}badge-primary{% endif %}">
+          {{ s.health_status }}
+        </span>
+      </div>
+
+      <div class="score-visual-row">
+        <div class="score-ring-wrap aura-{{ s.health_tone }}">
+          <svg class="score-ring" viewBox="0 0 112 112" aria-label="Health score {{ s.score }} out of 100">
+            <circle class="score-ring-track" cx="56" cy="56" r="46"></circle>
+            <circle
+              class="score-ring-fill tone-{{ s.health_tone }}"
+              cx="56"
+              cy="56"
+              r="46"
+              data-score="{{ s.score }}"
+            ></circle>
+          </svg>
+          <div class="score-ring-center">
+            <span class="score-value">{{ s.score }}</span>
+            <span class="score-denom">/ 100</span>
+          </div>
+        </div>
+
+        <div class="score-summary-copy">
+          <div class="score-repo-name" title="{{ s.repo_path }}">{{ s.repo_name }}</div>
+          <p class="score-explanation">{{ s.score_explanation }}</p>
+        </div>
+      </div>
+
+      <div class="root-checklist-strip" style="margin-top: 8px; padding-top: 12px;">
+        <span class="meta-text">Scanned {{ s.scanned_at | format_dt }}</span>
+        <a href="{{ url_for('scan_results_page', scan_id=s.id) }}" class="btn btn-secondary btn-sm">
+          <span>View report</span>
+          <span data-icon="arrow-right"></span>
+        </a>
+      </div>
+    </article>
+
+    <article class="card card-pad metrics-panel">
+      <div class="card-header">
+        <h2 class="card-heading">Repository metrics</h2>
+        <span class="meta-text">{{ s.size_checks.regular_count }} regular file{% if s.size_checks.regular_count != 1 %}s{% endif %} · {{ s.size_checks.on_disk_human }}</span>
+      </div>
+
+      <div class="metrics-grid-5">
+        <div class="metric-tile is-primary-tint">
+          <span class="metric-label">Total findings</span>
+          <span class="metric-num">{{ s.metrics.total_findings }}</span>
+          <span class="metric-sub">All categories</span>
+        </div>
+        <div class="metric-tile {% if s.metrics.security_risks > 0 %}is-alert{% else %}is-mint-tint{% endif %}">
+          <span class="metric-label">Security risks</span>
+          <span class="metric-num">{{ s.metrics.security_risks }}</span>
+          <span class="metric-sub">.env paths</span>
+        </div>
+        <div class="metric-tile {% if s.metrics.missing_files > 0 %}is-lavender-tint{% endif %}">
+          <span class="metric-label">Missing files</span>
+          <span class="metric-num">{{ s.metrics.missing_files }}</span>
+          <span class="metric-sub">Root docs</span>
+        </div>
+        <div class="metric-tile {% if s.metrics.oversized_files > 0 %}is-amber-tint{% endif %}">
+          <span class="metric-label">Oversized files</span>
+          <span class="metric-num">{{ s.metrics.oversized_files }}</span>
+          <span class="metric-sub">&gt; 1 MiB</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Empty files</span>
+          <span class="metric-num">{{ s.metrics.empty_files }}</span>
+          <span class="metric-sub">0 bytes</span>
+        </div>
+      </div>
+
+      <div class="root-checklist-strip">
+        <div class="root-pills">
+          <span class="root-pill {% if s.root_checks.readme %}is-present{% else %}is-missing{% endif %}">
+            <span data-icon="{% if s.root_checks.readme %}check-circle{% else %}x-circle{% endif %}"></span>
+            <span>README{% if s.root_checks.readme %}: {{ s.root_checks.readme }}{% else %} missing{% endif %}</span>
+          </span>
+          <span class="root-pill {% if s.root_checks.license %}is-present{% else %}is-missing{% endif %}">
+            <span data-icon="{% if s.root_checks.license %}check-circle{% else %}x-circle{% endif %}"></span>
+            <span>License{% if s.root_checks.license %}: {{ s.root_checks.license }}{% else %} missing{% endif %}</span>
+          </span>
+          <span class="root-pill {% if s.root_checks.gitignore %}is-present{% else %}is-missing{% endif %}">
+            <span data-icon="{% if s.root_checks.gitignore %}check-circle{% else %}x-circle{% endif %}"></span>
+            <span>.gitignore{% if s.root_checks.gitignore %}: found{% else %} missing{% endif %}</span>
+          </span>
+        </div>
+        <span class="meta-text">{{ s.root_checks.count }}/3 baseline files</span>
+      </div>
+    </article>
+  </section>
+
+  {% if s.env_checks.has_committed_env %}
+  <div class="env-alert-banner">
+    <div class="env-alert-left">
+      <div class="env-alert-icon"><span data-icon="shield-alert"></span></div>
+      <div>
+        <h3 class="env-alert-title">Committed .env file detected in Git HEAD</h3>
+        <p class="env-alert-desc">
+          Environment files tracked in Git history pose an immediate credential exposure risk.
+          RepoHealth inspects path names only and never reads secret values.
+        </p>
+        <div class="env-path-list">
+          {% for p in s.env_checks.committed_paths %}
+          <span class="mono-path">{{ p }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <a href="{{ url_for('scan_results_page', scan_id=s.id) }}" class="btn btn-secondary btn-sm">Inspect</a>
+  </div>
+  {% elif s.env_checks.has_any_env %}
+  <div class="env-alert-banner is-advisory">
+    <div class="env-alert-left">
+      <div class="env-alert-icon"><span data-icon="alert-triangle"></span></div>
+      <div>
+        <h3 class="env-alert-title">Environment file detected on disk</h3>
+        <p class="env-alert-desc">
+          {% if s.env_checks.git_available %}
+          Present locally and not tracked in HEAD. Verify `.gitignore` covers this path.
+          {% else %}
+          {{ s.env_checks.git_note }} Verify this file is excluded before sharing or archiving.
+          {% endif %}
+          Contents are never read.
+        </p>
+        <div class="env-path-list">
+          {% for p in s.env_checks.on_disk_only %}
+          <span class="mono-path">{{ p }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <a href="{{ url_for('scan_results_page', scan_id=s.id) }}" class="btn btn-secondary btn-sm">Inspect</a>
+  </div>
+  {% endif %}
+
+  <section class="analytics-grid">
+    <article class="card card-pad">
+      <div class="card-header">
+        <h2 class="card-heading">Findings by severity</h2>
+        <span class="meta-text">{{ s.metrics.total_findings }} total</span>
+      </div>
+      {% set total_f = s.metrics.total_findings %}
+      <div class="bar-stack" role="img" aria-label="Severity distribution">
+        {% if total_f == 0 %}
+        <div class="bar-seg seg-clear" style="width: 100%;"></div>
+        {% else %}
+        <div class="bar-seg seg-critical" style="width: {{ (s.severity_counts.critical / total_f * 100) | round(1) }}%;"></div>
+        <div class="bar-seg seg-high" style="width: {{ (s.severity_counts.high / total_f * 100) | round(1) }}%;"></div>
+        <div class="bar-seg seg-medium" style="width: {{ (s.severity_counts.medium / total_f * 100) | round(1) }}%;"></div>
+        <div class="bar-seg seg-low" style="width: {{ (s.severity_counts.low / total_f * 100) | round(1) }}%;"></div>
+        {% endif %}
+      </div>
+      <div class="legend-grid">
+        <div class="legend-item">
+          <span class="legend-left"><span class="dot" style="background: var(--critical);"></span>Critical</span>
+          <strong>{{ s.severity_counts.critical }}</strong>
+        </div>
+        <div class="legend-item">
+          <span class="legend-left"><span class="dot" style="background: var(--high);"></span>High</span>
+          <strong>{{ s.severity_counts.high }}</strong>
+        </div>
+        <div class="legend-item">
+          <span class="legend-left"><span class="dot" style="background: var(--primary);"></span>Medium</span>
+          <strong>{{ s.severity_counts.medium }}</strong>
+        </div>
+        <div class="legend-item">
+          <span class="legend-left"><span class="dot" style="background: #94A3B8;"></span>Low</span>
+          <strong>{{ s.severity_counts.low }}</strong>
+        </div>
+      </div>
+    </article>
+
+    <article class="card card-pad">
+      <div class="card-header">
+        <h2 class="card-heading">Findings by category</h2>
+        <span class="meta-text">4 inspection domains</span>
+      </div>
+      {% set max_cat = [s.category_counts.security, s.category_counts.structure, s.category_counts.hygiene, s.category_counts.coverage, 1] | max %}
+      <div class="category-bars">
+        <div class="cat-row">
+          <div class="cat-row-head"><span>Security (.env &amp; Git HEAD)</span><strong>{{ s.category_counts.security }}</strong></div>
+          <div class="cat-track"><div class="cat-fill is-security" style="width: {{ (s.category_counts.security / max_cat * 100) | round(1) }}%;"></div></div>
+        </div>
+        <div class="cat-row">
+          <div class="cat-row-head"><span>Project Structure (Root Docs)</span><strong>{{ s.category_counts.structure }}</strong></div>
+          <div class="cat-track"><div class="cat-fill is-structure" style="width: {{ (s.category_counts.structure / max_cat * 100) | round(1) }}%;"></div></div>
+        </div>
+        <div class="cat-row">
+          <div class="cat-row-head"><span>File Hygiene (Sizes &amp; Empty)</span><strong>{{ s.category_counts.hygiene }}</strong></div>
+          <div class="cat-track"><div class="cat-fill is-hygiene" style="width: {{ (s.category_counts.hygiene / max_cat * 100) | round(1) }}%;"></div></div>
+        </div>
+        <div class="cat-row">
+          <div class="cat-row-head"><span>Scan Coverage (Read Issues)</span><strong>{{ s.category_counts.coverage }}</strong></div>
+          <div class="cat-track"><div class="cat-fill is-coverage" style="width: {{ (s.category_counts.coverage / max_cat * 100) | round(1) }}%;"></div></div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="analytics-subgrid">
+    <article class="card card-pad">
+      <div class="card-header">
+        <h2 class="card-heading">Repository scan coverage</h2>
+        <span class="badge {% if s.env_checks.git_available %}badge-success{% else %}badge-neutral{% endif %}">
+          <span data-icon="git-branch"></span>
+          <span>{% if s.env_checks.git_available %}Git HEAD checked{% else %}Folder only{% endif %}</span>
+        </span>
+      </div>
+      <div class="kv-list">
+        <div class="kv-row">
+          <span class="kv-key">Folders opened</span>
+          <span class="kv-val">{{ s.coverage.folders_read }}</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Entries checked (files + dirs)</span>
+          <span class="kv-val">{{ s.coverage.entries_checked }}</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Ignored build/VCS folders</span>
+          <span class="kv-val">{{ s.coverage.ignored_folders | length }}</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Skipped symlinks / special</span>
+          <span class="kv-val">{{ (s.coverage.skipped_links | length) + (s.coverage.skipped_special | length) }}</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Largest entry</span>
+          <span class="kv-val">{{ s.size_checks.largest_human }}</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card card-pad">
+      <div class="card-header">
+        <h2 class="card-heading">Recent scan activity</h2>
+        <a href="{{ url_for('history_page') }}" class="meta-text" style="color: var(--primary); font-weight: 500;">View all</a>
+      </div>
+      <div class="activity-list">
+        {% for item in recent_scans[:4] %}
+        <a href="{{ url_for('scan_results_page', scan_id=item.id) }}" class="activity-item">
+          <div class="activity-main">
+            <div class="activity-title">{{ item.repo_name }}</div>
+            <div class="activity-meta">{{ item.scanned_at | format_dt }} · {{ item.total_findings }} finding(s)</div>
+          </div>
+          <span class="badge {% if item.health_tone == 'success' %}badge-success{% elif item.health_tone == 'critical' %}badge-critical{% elif item.health_tone == 'warning' %}badge-warning{% else %}badge-primary{% endif %}">
+            {{ item.score }}/100
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+
+  <section class="card card-pad">
+    <div class="card-header">
+      <div>
+        <h2 class="section-heading">Findings preview</h2>
+        <p class="meta-text" style="margin: 3px 0 0;">Prioritized issues and recommended remediations for {{ s.repo_name }}</p>
+      </div>
+      <a href="{{ url_for('scan_results_page', scan_id=s.id) }}" class="btn btn-secondary btn-sm">
+        <span>All findings ({{ s.findings | length }})</span>
+        <span data-icon="arrow-right"></span>
+      </a>
+    </div>
+
+    {% if s.findings %}
+    <div class="findings-list">
+      {% for f in s.findings[:5] %}
+      <div class="finding-card {% if f.is_env_highlight and f.severity in ['critical', 'high'] %}is-env-critical{% endif %}">
+        <button class="finding-summary-btn" type="button" aria-expanded="false">
+          <div class="finding-left">
+            <div class="finding-title-row">
+              <span class="badge {% if f.severity == 'critical' %}badge-critical{% elif f.severity == 'high' %}badge-high{% elif f.severity == 'medium' %}badge-primary{% else %}badge-neutral{% endif %}">
+                {{ f.severity | capitalize }}
+              </span>
+              <span class="badge badge-lavender">{{ f.category_label }}</span>
+              <span class="finding-title">{{ f.title }}</span>
+            </div>
+            <div class="finding-short">{{ f.summary }}</div>
+          </div>
+          <div class="finding-right">
+            <span class="mono-path">{{ f.path }}</span>
+            <span class="finding-chevron"><span data-icon="chevron-down"></span></span>
+          </div>
+        </button>
+        <div class="finding-details">
+          <div class="finding-detail-grid">
+            <div class="detail-block">
+              <h4>Why it matters</h4>
+              <p>{{ f.explanation }}</p>
+            </div>
+            <div class="detail-block">
+              <h4>Recommended fix</h4>
+              <p>{{ f.recommendation }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 28px 20px;">
+      <div class="empty-icon" style="background: var(--soft-mint); color: var(--success);">
+        <span data-icon="check-circle"></span>
+      </div>
+      <h3>No issues detected</h3>
+      <p style="margin-bottom: 0;">All root documentation, size thresholds, and environment checks passed cleanly.</p>
+    </div>
+    {% endif %}
+  </section>
+
+{% else %}
+  <section class="empty-state">
+    <div class="empty-icon">
+      <span data-icon="scan-search"></span>
+    </div>
+    <h3>Run your first repository health check</h3>
+    <p>
+      Enter a local repository path above or click one of the bundled sample folders
+      to generate a real security, structure, and file hygiene report.
+    </p>
+    <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+      <button type="button" class="btn btn-primary js-run-sample" data-path="samples/bad">
+        <span data-icon="play"></span>
+        <span>Scan samples/bad</span>
+      </button>
+      <button type="button" class="btn btn-secondary js-run-sample" data-path="samples/good">
+        <span data-icon="play"></span>
+        <span>Scan samples/good</span>
+      </button>
+    </div>
+  </section>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

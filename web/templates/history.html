@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px;">
+  <div>
+    <h1 class="page-heading">Scan History</h1>
+    <p class="muted" style="margin: 6px 0 0; font-size: 15px;">
+      Review past repository audits, track score improvements, and download archived reports.
+    </p>
+  </div>
+  <a href="{{ url_for('new_scan_page') }}" class="btn btn-primary">
+    <span data-icon="scan-search"></span>
+    <span>Run New Scan</span>
+  </a>
+</section>
+
+{% if scans %}
+<section class="card">
+  <div class="card-pad" style="padding-bottom: 14px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <h2 class="card-heading">All scans</h2>
+      <span id="history-count-badge" class="badge badge-neutral">{{ scans | length }} total</span>
+    </div>
+
+    <div class="filter-controls">
+      <input
+        id="history-search"
+        type="search"
+        class="text-input plain-input"
+        style="width: 240px;"
+        placeholder="Search repository or path..."
+        aria-label="Search scan history"
+      >
+      <select id="history-sort" class="select-input" aria-label="Sort scans">
+        <option value="newest">Newest first</option>
+        <option value="score-desc">Highest score</option>
+        <option value="score-asc">Lowest score</option>
+        <option value="findings-desc">Most findings</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table" id="history-table">
+      <thead>
+        <tr>
+          <th>Repository</th>
+          <th>Date &amp; time</th>
+          <th>Health score</th>
+          <th>Total findings</th>
+          <th>Security issues</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="history-tbody">
+        {% for scan in scans %}
+        <tr
+          data-id="{{ scan.id }}"
+          data-name="{{ scan.repo_name | lower }}"
+          data-path="{{ scan.repo_path | lower }}"
+          data-score="{{ scan.score }}"
+          data-findings="{{ scan.total_findings }}"
+          data-order="{{ loop.index0 }}"
+        >
+          <td>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <a href="{{ url_for('scan_results_page', scan_id=scan.id) }}" style="font-weight: 600; color: var(--text-primary);">
+                {{ scan.repo_name }}
+              </a>
+              {% if scan.label %}
+              <span class="badge badge-lavender">{{ scan.label }}</span>
+              {% endif %}
+            </div>
+            <div class="repo-cell-path" title="{{ scan.repo_path }}">{{ scan.repo_path }}</div>
+          </td>
+          <td class="meta-text" style="white-space: nowrap;">{{ scan.scanned_at | format_dt }}</td>
+          <td>
+            <span class="badge {% if scan.health_tone == 'success' %}badge-success{% elif scan.health_tone == 'critical' %}badge-critical{% elif scan.health_tone == 'warning' %}badge-warning{% else %}badge-primary{% endif %}">
+              {{ scan.score }}/100 · {{ scan.health_status }}
+            </span>
+          </td>
+          <td style="font-variant-numeric: tabular-nums; font-weight: 500;">{{ scan.total_findings }}</td>
+          <td>
+            {% if scan.security_risks > 0 %}
+            <span class="badge badge-critical">{{ scan.security_risks }} .env path(s)</span>
+            {% else %}
+            <span class="badge badge-success">0 issues</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="table-actions">
+              <a href="{{ url_for('scan_results_page', scan_id=scan.id) }}" class="btn btn-secondary btn-sm">
+                <span data-icon="eye"></span>
+                <span>View</span>
+              </a>
+              <a href="{{ url_for('api_download_html', scan_id=scan.id) }}" class="btn btn-ghost btn-sm" title="Download HTML report">
+                <span data-icon="download"></span>
+                <span>HTML</span>
+              </a>
+              <button
+                type="button"
+                class="btn btn-danger-ghost btn-sm js-delete-scan"
+                data-scan-id="{{ scan.id }}"
+                data-repo-name="{{ scan.repo_name }}"
+                title="Delete scan"
+                aria-label="Delete scan for {{ scan.repo_name }}"
+              >
+                <span data-icon="trash"></span>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div id="history-no-match" class="empty-state" style="display: none; border: none; border-top: 1px solid var(--border); border-radius: 0;">
+    <h3>No scans match your search</h3>
+    <p style="margin-bottom: 0;">Try clearing your search query to see all historical scans.</p>
+  </div>
+</section>
+{% else %}
+<section class="empty-state">
+  <div class="empty-icon">
+    <span data-icon="history"></span>
+  </div>
+  <h3>No scan history yet</h3>
+  <p>
+    Once you analyze a local repository or sample directory, every scan and its health score
+    will be archived here for quick comparison and export.
+  </p>
+  <a href="{{ url_for('new_scan_page') }}" class="btn btn-primary">
+    <span data-icon="scan-search"></span>
+    <span>Scan your first repository</span>
+  </a>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

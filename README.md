@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Repo Health Checker
 
 Read [PS.md](PS.md) for the challenge and [START-HERE.md](START-HERE.md) for a quick walkthrough.
@@ -20,3 +21,6 @@ folder it only shows what's on disk. The tool reads names, never .env contents.
 Exit 0 is a completed scan, 1 is a read problem, and 2 is a bad argument.
 For my small set of checks, run `python -B -m unittest discover -s tests`.
 See [my notes](DEVLOG.md) for where I left it.
+=======
+# Repo-Health-Team-apex
+>>>>>>> origin/main

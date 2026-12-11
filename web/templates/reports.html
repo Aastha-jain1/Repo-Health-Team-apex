@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px;">
+  <div>
+    <h1 class="page-heading">Report Library</h1>
+    <p class="muted" style="margin: 6px 0 0; font-size: 15px;">
+      Preview structured review notes or download self-contained HTML and JSON artifacts.
+    </p>
+  </div>
+  <a href="{{ url_for('new_scan_page') }}" class="btn btn-primary">
+    <span data-icon="scan-search"></span>
+    <span>Generate Report</span>
+  </a>
+</section>
+
+{% if reports %}
+<section class="reports-grid">
+  {% for report in reports %}
+  <article class="card card-pad report-card">
+    <div>
+      <div class="card-header" style="margin-bottom: 10px;">
+        <div style="min-width: 0;">
+          <h2 class="card-heading" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ report.repo_name }}</h2>
+          <div class="meta-text" style="margin-top: 2px;">{{ report.scanned_at | format_dt }}</div>
+        </div>
+        <span class="badge {% if report.health_tone == 'success' %}badge-success{% elif report.health_tone == 'critical' %}badge-critical{% elif report.health_tone == 'warning' %}badge-warning{% else %}badge-primary{% endif %}">
+          {{ report.score }}/100 · {{ report.health_status }}
+        </span>
+      </div>
+
+      <div class="meta-text" style="font-family: var(--font-mono); font-size: 12px; margin-bottom: 12px; word-break: break-all;">
+        {{ report.repo_path }}
+      </div>
+
+      <p style="margin: 0 0 14px; font-size: 13.5px; color: var(--text-secondary);">
+        {{ report.score_explanation }}
+      </p>
+
+      <div class="root-pills">
+        <span class="badge {% if report.metrics.security_risks > 0 %}badge-critical{% else %}badge-success{% endif %}">
+          {{ report.metrics.security_risks }} security risk(s)
+        </span>
+        <span class="badge badge-neutral">
+          {{ report.metrics.missing_files }} missing root file(s)
+        </span>
+        <span class="badge badge-neutral">
+          {{ report.metrics.oversized_files }} oversized
+        </span>
+        <span class="badge badge-neutral">
+          {{ report.size_checks.regular_count }} files
+        </span>
+      </div>
+    </div>
+
+    <div class="report-card-actions">
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm js-preview-report"
+        data-scan-id="{{ report.id }}"
+      >
+        <span data-icon="eye"></span>
+        <span>Preview</span>
+      </button>
+      <a href="{{ url_for('api_download_json', scan_id=report.id) }}" class="btn btn-secondary btn-sm">
+        <span data-icon="download"></span>
+        <span>JSON</span>
+      </a>
+      <a href="{{ url_for('api_download_html', scan_id=report.id) }}" class="btn btn-primary btn-sm">
+        <span data-icon="download"></span>
+        <span>HTML Report</span>
+      </a>
+      <a href="{{ url_for('scan_results_page', scan_id=report.id) }}" class="btn btn-ghost btn-sm" style="margin-left: auto;">
+        <span>Open</span>
+        <span data-icon="arrow-right"></span>
+      </a>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<section class="empty-state">
+  <div class="empty-icon">
+    <span data-icon="file-text"></span>
+  </div>
+  <h3>No reports generated yet</h3>
+  <p>
+    Run a scan on any local directory to generate previewable and downloadable JSON and HTML health reports.
+  </p>
+  <a href="{{ url_for('new_scan_page') }}" class="btn btn-primary">
+    <span data-icon="scan-search"></span>
+    <span>Scan a Repository</span>
+  </a>
+</section>
+{% endif %}
+
+<div id="report-preview-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-report-title">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <div>
+        <h2 id="modal-report-title" class="card-heading">Report preview</h2>
+        <div id="modal-report-meta" class="meta-text"></div>
+      </div>
+      <button id="close-preview-modal" type="button" class="btn btn-ghost btn-sm" aria-label="Close preview">
+        <span data-icon="x"></span>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="modal-report-summary" style="margin-bottom: 14px;"></div>
+      <pre id="modal-report-pre" class="report-pre"></pre>
+    </div>
+    <div class="modal-footer">
+      <button id="modal-copy-btn" type="button" class="btn btn-secondary btn-sm">
+        <span data-icon="copy"></span>
+        <span>Copy Text Report</span>
+      </button>
+      <div style="display: flex; gap: 8px;">
+        <a id="modal-json-link" href="#" class="btn btn-secondary btn-sm">
+          <span data-icon="download"></span>
+          <span>Download JSON</span>
+        </a>
+        <a id="modal-html-link" href="#" class="btn btn-primary btn-sm">
+          <span data-icon="download"></span>
+          <span>Download HTML</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}
