@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repository Health Report - Sample Repo</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0; background: #F6F8FA; color: #1F2328;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+}
+.page { max-width: 980px; margin: 0 auto; padding: 32px 20px 48px; }
+
+/* Header */
+.report-header {
+    background: linear-gradient(135deg, #2563EB 0%, #16A34A 100%);
+    color: #fff; border-radius: 18px; padding: 28px 32px; margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 16px; }
+.brand img { width: 52px; height: 52px; border-radius: 12px; background: #fff; }
+.report-header h1 { margin: 0; font-size: 26px; }
+.report-header p  { margin: 2px 0 0; opacity: .9; font-size: 14px; }
+.header-meta { text-align: right; font-size: 13px; opacity: .95; }
+.header-meta b { display: block; font-size: 18px; }
+
+/* Cards and sections */
+.card { background: #fff; border: 1px solid #D0D7DE; border-radius: 16px; padding: 24px; margin-bottom: 24px;
+        box-shadow: 0 1px 3px rgba(16,24,40,.06); }
+h2 { margin: 0 0 16px; font-size: 20px; }
+h2 small { font-weight: 400; color: #656D76; font-size: 13px; margin-left: 8px; }
+
+/* Summary */
+.summary { display: flex; gap: 32px; align-items: center; flex-wrap: wrap; }
+.ring { position: relative; width: 160px; height: 160px; flex-shrink: 0; }
+.ring svg { transform: rotate(-90deg); }
+.ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-score { font-size: 40px; font-weight: 800; line-height: 1; }
+.ring-sub { font-size: 12px; color: #656D76; }
+.facts { flex: 1; min-width: 260px; }
+.facts table { width: 100%; border-collapse: collapse; }
+.facts td { padding: 6px 0; border-bottom: 1px solid #EAEEF2; font-size: 14px; }
+.facts td:first-child { color: #656D76; width: 130px; }
+.verdict { margin: 14px 0 0; font-size: 15px; }
+
+/* Pills */
+.pill { display: inline-block; border-radius: 999px; padding: 2px 12px; font-size: 12px; font-weight: 700;
+        border: 1px solid transparent; white-space: nowrap; }
+
+/* Stacked distribution bar */
+.bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: #EAEEF2; margin-top: 22px; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: #656D76; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+/* Statistic tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.tile { border: 1px solid #D0D7DE; border-top-width: 4px; border-radius: 14px; padding: 14px 16px; }
+.tile .value { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.tile .label { font-size: 12px; color: #656D76; font-weight: 600; margin-top: 2px; }
+
+/* Tables */
+table.data { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.data th { text-align: left; background: #F6F8FA; color: #656D76; font-size: 11.5px; text-transform: uppercase;
+                letter-spacing: .05em; padding: 10px 12px; border-bottom: 2px solid #D0D7DE; }
+table.data td { padding: 12px; border-bottom: 1px solid #EAEEF2; vertical-align: top; }
+table.data tr:last-child td { border-bottom: none; }
+table.data td.num, table.data th.num { text-align: center; }
+.table-wrap { overflow-x: auto; }
+details { margin-top: 16px; }
+summary { cursor: pointer; font-weight: 700; color: #2563EB; padding: 6px 0; }
+
+/* Recommendations */
+.rec { border: 1px solid #D0D7DE; border-left-width: 6px; border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+.rec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.rec-num { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 800; display: flex;
+           align-items: center; justify-content: center; flex-shrink: 0; }
+.rec-title { font-weight: 800; font-size: 15.5px; }
+.rec-meta { font-size: 12px; color: #656D76; margin-bottom: 8px; }
+.rec h4 { margin: 10px 0 2px; font-size: 13px; }
+.rec p { margin: 0; font-size: 14px; }
+.rec ol { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
+pre { background: #1F2328; color: #E6EDF3; border-radius: 10px; padding: 12px 14px; overflow-x: auto;
+      font-size: 12.5px; margin: 10px 0 0; }
+.empty { color: #16A34A; font-weight: 700; }
+
+/* Footer */
+.note { font-size: 13px; color: #656D76; margin: 0; }
+.footer { text-align: center; color: #656D76; font-size: 12.5px; margin-top: 8px; }
+
+/* Print / Save as PDF */
+@media print {
+    body { background: #fff; }
+    .page { padding: 0; }
+    .card, .rec, .tile { break-inside: avoid; box-shadow: none; }
+    .report-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+@media (max-width: 600px) { .header-meta { text-align: left; } }
+</style>
+</head>
+<body>
+<div class="page">
+    
+    <div class="report-header">
+        <div class="brand">
+            <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMjU2M0VCIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzE2QTM0QSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9InVybCgjZykiLz4KICA8cGF0aCBkPSJNMTAgMzRoMTJsNS0xMiA4IDIyIDYtMTRoMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI0LjUiCiAgICAgICAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=" alt="logo">
+            <div>
+                <h1>Repository Health Report</h1>
+                <p>Automated first-pass review</p>
+            </div>
+        </div>
+        <div class="header-meta">
+            <b>Sample Repo</b>
+            Generated 2026-12-11 04:50:22
+        </div>
+    </div>
+    
+    <div class="card">
+        <h2>Summary</h2>
+        <div class="summary">
+            
+    <div class="ring">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+            <circle cx="80" cy="80" r="66" fill="none" stroke="#EAEEF2" stroke-width="14"/>
+            <circle cx="80" cy="80" r="66" fill="none" stroke="#16A34A" stroke-width="14"
+                    stroke-linecap="round" stroke-dasharray="381.5 414.7"/>
+        </svg>
+        <div class="ring-label">
+            <div class="ring-score" style="color:#16A34A">92</div>
+            <div class="ring-sub">out of 100</div>
+        </div>
+    </div>
+            <div class="facts">
+                <table>
+                    <tr><td>Repository</td><td><b>Sample Repo</b></td></tr>
+                    <tr><td>Scan time</td><td>2026-12-11 04:50:22</td></tr>
+                    <tr><td>Overall status</td><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Healthy</span></td></tr>
+                    <tr><td>Health grade</td><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Grade A</span></td></tr>
+                </table>
+                <p class="verdict">Excellent! This repository follows almost every best practice.</p>
+            </div>
+        </div>
+        <div class="bar"><div style="width:82.4%;background:#16A34A"></div><div style="width:5.9%;background:#D97706"></div><div style="width:11.8%;background:#DC2626"></div></div><div class="legend"><span><span class="dot" style="background:#16A34A"></span>Passed 14</span><span><span class="dot" style="background:#D97706"></span>Warnings 1</span><span><span class="dot" style="background:#DC2626"></span>Failed 2</span></div>
+    </div>
+    <div class="card"><h2>Statistics</h2><div class="tiles"><div class="tile" style="border-top-color:#2563EB"><div class="value" style="color:#2563EB">17</div><div class="label">Total checks</div></div><div class="tile" style="border-top-color:#16A34A"><div class="value" style="color:#16A34A">14</div><div class="label">Passed</div></div><div class="tile" style="border-top-color:#DC2626"><div class="value" style="color:#DC2626">2</div><div class="label">Failed</div></div><div class="tile" style="border-top-color:#D97706"><div class="value" style="color:#D97706">1</div><div class="label">Warnings</div></div><div class="tile" style="border-top-color:#2563EB"><div class="value" style="color:#2563EB">12.4 MB</div><div class="label">Repository size</div></div><div class="tile" style="border-top-color:#2563EB"><div class="value" style="color:#2563EB">238</div><div class="label">Files</div></div><div class="tile" style="border-top-color:#2563EB"><div class="value" style="color:#2563EB">31</div><div class="label">Folders</div></div></div></div>
+    
+    <div class="card">
+        <h2>Categories</h2>
+        <div class="table-wrap"><table class="data">
+            <tr><th>Category</th><th class="num">Passed</th><th class="num">Warnings</th>
+                <th class="num">Critical</th><th>Status</th></tr>
+            <tr><td><b>Documentation</b></td><td class="num">4</td><td class="num">0</td><td class="num">1</td><td><span class="pill" style="color:#DC2626;background:#FEF2F2;border-color:#FECACA">Needs fixing</span></td></tr><tr><td><b>Scan</b></td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">All good</span></td></tr><tr><td><b>Security</b></td><td class="num">2</td><td class="num">0</td><td class="num">1</td><td><span class="pill" style="color:#DC2626;background:#FEF2F2;border-color:#FECACA">Needs fixing</span></td></tr><tr><td><b>Size</b></td><td class="num">2</td><td class="num">1</td><td class="num">0</td><td><span class="pill" style="color:#D97706;background:#FFFBEB;border-color:#FDE68A">Review</span></td></tr><tr><td><b>Structure</b></td><td class="num">4</td><td class="num">0</td><td class="num">0</td><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">All good</span></td></tr>
+        </table></div>
+    </div>
+    <div class="card"><h2>Issues<small>3 to address</small></h2><div class="table-wrap"><table class="data"><tr><th>Severity</th><th>Check</th><th>Category</th><th>Description</th><th>Recommendation</th></tr><tr style="box-shadow: inset 4px 0 0 #DC2626"><td><span class="pill" style="color:#DC2626;background:#FEF2F2;border-color:#FECACA">Critical</span></td><td><b>.env File Committed</b></td><td>Security</td><td>A .env file is tracked in Git and may expose secrets.</td><td>Remove .env from Git and add it to .gitignore.</td></tr><tr style="box-shadow: inset 4px 0 0 #DC2626"><td><span class="pill" style="color:#DC2626;background:#FEF2F2;border-color:#FECACA">High</span></td><td><b>LICENSE Missing</b></td><td>Documentation</td><td>Repository has no LICENSE file, so others cannot legally reuse it.</td><td>Add a LICENSE file (MIT or Apache-2.0 are common choices).</td></tr><tr style="box-shadow: inset 4px 0 0 #D97706"><td><span class="pill" style="color:#D97706;background:#FFFBEB;border-color:#FDE68A">Warning</span></td><td><b>Large Files Detected</b></td><td>Size</td><td>2 files are larger than 1 MiB and slow down cloning.</td><td>Remove large files or move them to Git LFS.</td></tr></table></div><details><summary>Show 14 passed checks</summary><div class="table-wrap"><table class="data"><tr><th>Severity</th><th>Check</th><th>Category</th><th>Description</th><th>Recommendation</th></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>README Found</b></td><td>Documentation</td><td>README.md exists at the repository root.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>Contributing Guide Found</b></td><td>Documentation</td><td>CONTRIBUTING.md exists.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>Changelog Found</b></td><td>Documentation</td><td>CHANGELOG.md exists.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>Code of Conduct Found</b></td><td>Documentation</td><td>CODE_OF_CONDUCT.md exists.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>Tests Folder Found</b></td><td>Structure</td><td>A tests/ folder was detected.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>Source Folder Found</b></td><td>Structure</td><td>Code is organised under src/.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>Dependency File Found</b></td><td>Structure</td><td>requirements.txt exists.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>CI Workflow Found</b></td><td>Structure</td><td>GitHub Actions workflow detected.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>.gitignore Found</b></td><td>Security</td><td>.gitignore exists at the root.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>No Private Keys Found</b></td><td>Security</td><td>No private key files detected.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>No Empty Files</b></td><td>Size</td><td>Every file has content.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>Repository Size OK</b></td><td>Size</td><td>Total size is within a healthy range.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>No Read Problems</b></td><td>Scan</td><td>Every folder could be read.</td><td>No action needed.</td></tr><tr style="box-shadow: inset 4px 0 0 #16A34A"><td><span class="pill" style="color:#16A34A;background:#F0FDF4;border-color:#BBF7D0">Passed</span></td><td><b>No Skipped Links</b></td><td>Scan</td><td>No symbolic links were skipped.</td><td>No action needed.</td></tr></table></div></details></div>
+    <div class="card"><h2>Recommendations<small>in priority order</small></h2>
+            <div class="rec" style="border-left-color:#DC2626">
+                <div class="rec-head">
+                    <div class="rec-num" style="background:#DC2626">1</div>
+                    <div class="rec-title">Remove .env from Git and add it to .gitignore</div>
+                </div>
+                <div class="rec-meta"><span class="pill" style="color:#DC2626;background:#FEF2F2;border-color:#FECACA">Critical</span> &nbsp; Security
+                    &middot; .env File Committed &middot; about 15 min</div>
+                <h4>Why it matters</h4><p>Committed secrets (passwords, API keys) can be read by anyone with access to the repository, even after the file is deleted.</p>
+                <h4>How to fix it</h4><ol><li>Stop tracking the file and add it to .gitignore.</li><li>Rotate every key or password that was inside it.</li><li>Remove it from Git history (for example with git filter-repo).</li></ol>
+                <pre>git rm --cached .env
+echo &quot;.env&quot; &gt;&gt; .gitignore
+git commit -m &quot;Stop tracking .env&quot;</pre>
+            </div>
+            <div class="rec" style="border-left-color:#DC2626">
+                <div class="rec-head">
+                    <div class="rec-num" style="background:#DC2626">2</div>
+                    <div class="rec-title">Add a LICENSE file (MIT or Apache-2.0 are common choices)</div>
+                </div>
+                <div class="rec-meta"><span class="pill" style="color:#DC2626;background:#FEF2F2;border-color:#FECACA">High</span> &nbsp; Documentation
+                    &middot; LICENSE Missing &middot; about 5 min</div>
+                <h4>Why it matters</h4><p>Without a license, other people have no legal permission to use, copy or modify your code.</p>
+                <h4>How to fix it</h4><ol><li>Pick a license at choosealicense.com (MIT is short and permissive).</li><li>Create a file named LICENSE in the repository root.</li><li>Paste the license text and add your name and the year.</li></ol>
+                
+            </div>
+            <div class="rec" style="border-left-color:#D97706">
+                <div class="rec-head">
+                    <div class="rec-num" style="background:#D97706">3</div>
+                    <div class="rec-title">Remove large files or move them to Git LFS</div>
+                </div>
+                <div class="rec-meta"><span class="pill" style="color:#D97706;background:#FFFBEB;border-color:#FDE68A">Warning</span> &nbsp; Size
+                    &middot; Large Files Detected &middot; about 20 min</div>
+                <h4>Why it matters</h4><p>Big files slow down cloning and bloat the repository history.</p>
+                <h4>How to fix it</h4><ol><li>List the files over 1 MB.</li><li>Move them to Git LFS or external storage, and delete them from the repo.</li></ol>
+                <pre>find . -type f -size +1M -not -path &quot;./.git/*&quot;</pre>
+            </div></div>
+    
+    <div class="card">
+        <h2>About this report</h2>
+        <p class="note">
+            This report is an automated first pass. It looks at repository structure and file
+            details (documentation files, sizes, configuration files). It does not review the
+            quality, correctness or security of the source code, so a human review is still needed.
+        </p>
+    </div>
+    <div class="footer">Generated by <b>Repo Health Checker</b> on 2026-12-11 04:50:22</div>
+</div>
+</body>
+</html>
