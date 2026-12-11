@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('history_page') }}" class="btn btn-secondary btn-sm">
+  <span data-icon="history"></span>
+  <span>Scan History</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 22px;">
+  <h1 class="page-heading">New Repository Scan</h1>
+  <p class="muted" style="margin: 6px 0 0; font-size: 15px;">
+    Inspect any local folder or Git repository for security risks, root hygiene, and oversized artifacts.
+  </p>
+</div>
+
+<div class="analytics-subgrid" style="align-items: start;">
+  <section class="card card-pad">
+    <div class="card-header">
+      <h2 class="card-heading">Target repository</h2>
+      <span class="badge badge-success">
+        <span data-icon="lock"></span>
+        <span>Local-only</span>
+      </span>
+    </div>
+
+    <form id="new-scan-form" novalidate>
+      <div style="margin-bottom: 16px;">
+        <label for="new-scan-path" style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px;">
+          Repository or folder path
+        </label>
+        <div class="input-wrap">
+          <span class="input-icon"><span data-icon="folder"></span></span>
+          <input
+            id="new-scan-path"
+            class="text-input mono-input"
+            type="text"
+            name="path"
+            placeholder="e.g. samples/bad or C:\Users\dev\my-service"
+            autocomplete="off"
+          >
+        </div>
+        <div id="new-scan-error" class="form-error" hidden>
+          <span data-icon="alert-triangle"></span>
+          <span id="new-scan-error-text"></span>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label for="new-scan-label" style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px;">
+          Review note or label <span class="meta-text">(optional)</span>
+        </label>
+        <input
+          id="new-scan-label"
+          class="text-input plain-input"
+          type="text"
+          name="label"
+          placeholder="e.g. Pre-submission audit or Team review"
+          maxlength="80"
+        >
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+        <div class="local-indicator">
+          <span data-icon="shield-check"></span>
+          <span>.env file contents are never read</span>
+        </div>
+        <button id="new-scan-submit" type="submit" class="btn btn-primary btn-lg">
+          <span data-icon="scan-search"></span>
+          <span>Analyze Repository</span>
+        </button>
+      </div>
+    </form>
+
+    <div id="new-scan-skeleton" class="skeleton-wrap" style="margin-top: 20px; margin-bottom: 0;">
+      <div class="skeleton-box" style="height: 84px;"></div>
+    </div>
+  </section>
+
+  <aside style="display: flex; flex-direction: column; gap: 18px;">
+    <section class="card card-pad">
+      <div class="card-header">
+        <h2 class="card-heading">Bundled sample repositories</h2>
+        <span class="meta-text">Click to populate</span>
+      </div>
+      <div class="activity-list">
+        {% for sample in samples %}
+        <div class="activity-item" style="align-items: center;">
+          <div class="activity-main">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="activity-title mono-path">{{ sample.path }}</span>
+              <span class="badge {% if sample.tag == 'Healthy' %}badge-success{% elif sample.tag == 'Security Risk' %}badge-critical{% else %}badge-lavender{% endif %}">
+                {{ sample.tag }}
+              </span>
+            </div>
+            <div class="activity-meta" style="margin-top: 4px;">{{ sample.description }}</div>
+          </div>
+          <div style="display: flex; gap: 6px; flex-shrink: 0;">
+            <button type="button" class="btn btn-secondary btn-sm js-fill-path" data-path="{{ sample.path }}">Fill</button>
+            <button type="button" class="btn btn-primary btn-sm js-instant-scan" data-path="{{ sample.path }}">Scan</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card card-pad">
+      <h2 class="card-heading" style="margin-bottom: 10px;">What this scan checks</h2>
+      <div class="kv-list">
+        <div class="kv-row">
+          <span class="kv-key">Environment exposure</span>
+          <span class="kv-val">Disk &amp; Git HEAD .env paths</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Root documentation</span>
+          <span class="kv-val">README, LICENSE, .gitignore</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Size thresholds</span>
+          <span class="kv-val">Files &gt; 1 MiB &amp; 0-byte files</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Skipped noise</span>
+          <span class="kv-val">.git, node_modules, .venv, symlinks</span>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/new_scan.js') }}"></script>
+{% endblock %}

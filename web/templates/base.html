@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title }} · RepoHealth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("repohealth_theme");
+        if (t === "dark") document.documentElement.setAttribute("data-theme", "dark");
+        var p = localStorage.getItem("repohealth_palette");
+        if (p && p !== "indigo") document.documentElement.setAttribute("data-palette", p);
+      } catch (_e) {}
+    })();
+  </script>
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-overlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <a href="{{ url_for('dashboard_page') }}" class="sidebar-brand">
+        <div class="brand-mark">
+          <span data-icon="shield-check"></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">RepoHealth</span>
+          <span class="brand-tag">Codebase Intelligence</span>
+        </div>
+      </a>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Workspace</div>
+        <a href="{{ url_for('dashboard_page') }}" class="nav-link {% if active_nav == 'dashboard' %}is-active{% endif %}">
+          <span data-icon="layout-dashboard"></span>
+          <span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('new_scan_page') }}" class="nav-link {% if active_nav == 'scan' %}is-active{% endif %}">
+          <span data-icon="scan-search"></span>
+          <span>New Scan</span>
+        </a>
+        <a href="{{ url_for('history_page') }}" class="nav-link {% if active_nav == 'history' %}is-active{% endif %}">
+          <span data-icon="history"></span>
+          <span>Scan History</span>
+        </a>
+        <a href="{{ url_for('reports_page') }}" class="nav-link {% if active_nav == 'reports' %}is-active{% endif %}">
+          <span data-icon="file-text"></span>
+          <span>Reports</span>
+        </a>
+
+        <div class="nav-section-label">Configuration</div>
+        <a href="{{ url_for('settings_page') }}" class="nav-link {% if active_nav == 'settings' %}is-active{% endif %}">
+          <span data-icon="settings"></span>
+          <span>Settings & Guide</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="palette-picker" role="group" aria-label="Color accent theme">
+          <span class="palette-label">Accent</span>
+          <div class="palette-swatches">
+            <button type="button" class="palette-swatch is-active" data-palette="indigo" style="background: #5267D8;" title="Indigo Lavender" aria-label="Indigo Lavender theme"></button>
+            <button type="button" class="palette-swatch" data-palette="mint" style="background: #1F7A5C;" title="Emerald Mint" aria-label="Emerald Mint theme"></button>
+            <button type="button" class="palette-swatch" data-palette="violet" style="background: #6D4AD8;" title="Iris Violet" aria-label="Iris Violet theme"></button>
+            <button type="button" class="palette-swatch" data-palette="cobalt" style="background: #2D6CDF;" title="Cobalt Sky" aria-label="Cobalt Sky theme"></button>
+          </div>
+        </div>
+        <div class="engine-status-card">
+          <div class="engine-status-row">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Local scanner ready</span>
+          </div>
+          <div class="engine-status-note">
+            Read-only filesystem &amp; Git HEAD checks. Secret values are never read.
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Open navigation">
+            <span data-icon="menu"></span>
+          </button>
+          <div class="topbar-context">
+            <div class="topbar-title">{{ page_title }}</div>
+            <div class="topbar-subtitle">{{ page_subtitle }}</div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            class="btn btn-secondary btn-sm theme-toggle-btn"
+            aria-label="Toggle dark mode"
+            title="Switch light / dark theme"
+          >
+            <span class="theme-icon-sun"><span data-icon="sun"></span></span>
+            <span class="theme-icon-moon"><span data-icon="moon"></span></span>
+            <span class="theme-toggle-label">Dark</span>
+          </button>
+          {% block topbar_actions %}
+          <a href="{{ url_for('new_scan_page') }}" class="btn btn-primary btn-sm">
+            <span data-icon="scan-search"></span>
+            <span>New Scan</span>
+          </a>
+          {% endblock %}
+        </div>
+      </header>
+
+      <main class="page-container">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/icons.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
