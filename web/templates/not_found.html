@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="empty-state">
+  <div class="empty-icon">
+    <span data-icon="alert-triangle"></span>
+  </div>
+  <h3>Page or scan not found</h3>
+  <p>
+    The requested scan record does not exist or may have been deleted from your local history.
+  </p>
+  <div style="display: flex; justify-content: center; gap: 10px;">
+    <a href="{{ url_for('dashboard_page') }}" class="btn btn-primary">Return to Dashboard</a>
+    <a href="{{ url_for('history_page') }}" class="btn btn-secondary">View Scan History</a>
+  </div>
+</section>
+{% endblock %}
